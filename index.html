@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>UAV Swarm Simulation</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 20px;
+            font-size: 40px;
+            transition: 0.3s;
+        }
+
+        h1:hover {
+            transform: scale(1.05);
+            font-weight: bold;
+        }
+
+        p {
+            width: 60%;
+            margin: auto;
+            font-size: 18px;
+            opacity: 0.8;
+            transition: 0.3s;
+        }
+
+        p:hover {
+            opacity: 1;
+            font-weight: bold;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 25px;
+            border: none;
+            background: #00c6ff;
+            color: black;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #0072ff;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(10, 50px);
+            gap: 5px;
+            justify-content: center;
+            margin-top: 40px;
+            perspective: 800px;
+        }
+
+        .cell {
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .cell:hover {
+            transform: translateY(-5px);
+        }
+
+        .drone {
+            background: linear-gradient(45deg, #00ffcc, #00c6ff);
+            color: black;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<h1>UAV Swarm Collision Avoidance System</h1>
+
+<p>
+This project simulates multiple drones navigating towards their destinations 
+while avoiding collisions using graph-based conflict detection and priority scheduling.
+It demonstrates real-time multi-agent coordination using DSA concepts.
+</p>
+
+<button onclick="startSimulation()">Start Simulation</button>
+
+<div id="grid" class="grid"></div>
+
+<script>
+
+let size = 10;
+
+let drones = [
+    {id:1, x:0, y:0, dx:5, dy:5, done:false},
+    {id:2, x:5, y:0, dx:0, dy:5, done:false},
+    {id:3, x:2, y:2, dx:6, dy:6, done:false}
+];
+
+function createGrid() {
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    for(let i=0;i<size*size;i++){
+        let cell = document.createElement("div");
+        cell.className = "cell";
+        grid.appendChild(cell);
+    }
+}
+
+function drawDrones() {
+    const cells = document.querySelectorAll(".cell");
+
+    cells.forEach(c => {
+        c.innerText = "";
+        c.classList.remove("drone");
+    });
+
+    drones.forEach(d => {
+        let index = d.y * size + d.x;
+        if(cells[index]){
+            cells[index].innerText = "D" + d.id;
+            cells[index].classList.add("drone");
+        }
+    });
+}
+
+function moveDrone(d) {
+    if(d.done) return;
+
+    if(d.x < d.dx) d.x++;
+    else if(d.x > d.dx) d.x--;
+    else if(d.y < d.dy) d.y++;
+    else if(d.y > d.dy) d.y--;
+    else d.done = true;
+}
+
+function detectConflict(d1, d2){
+    return Math.abs(d1.x - d2.x) <= 1 && Math.abs(d1.y - d2.y) <= 1;
+}
+
+function step(){
+
+    let prevPositions = drones.map(d => ({x:d.x, y:d.y}));
+
+    drones.forEach(d => moveDrone(d));
+
+    // Resolve conflicts using priority (lower ID wins)
+    for(let i=0;i<drones.length;i++){
+        for(let j=i+1;j<drones.length;j++){
+            if(detectConflict(drones[i], drones[j])){
+                if(drones[i].id < drones[j].id){
+                    drones[j].x = prevPositions[j].x;
+                    drones[j].y = prevPositions[j].y;
+                } else {
+                    drones[i].x = prevPositions[i].x;
+                    drones[i].y = prevPositions[i].y;
+                }
+            }
+        }
+    }
+
+    drawDrones();
+
+    if(!drones.every(d => d.done)){
+        setTimeout(step, 400);
+    }
+}
+
+function startSimulation(){
+    createGrid();
+    step();
+}
+
+createGrid();
+drawDrones();
+
+</script>
+
+</body>
+</html>
